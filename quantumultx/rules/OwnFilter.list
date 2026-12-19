@@ -1,7 +1,7 @@
 # NAME: OwnFilter
 # AUTHOR: oxyuan
 # REPO: https://github.com/oxyuan/scripts
-# UPDATED: 2026-11-23
+# UPDATED: 2026-12-19
 # DESC: Quantumult X 个人自定义分流规则（含局域网/直连/指定策略组）
 # NOTE: 本文件为个人维护的唯一本地分流配置来源，请在 [filter_remote] 中置于首行，
 #       以保证个人规则优先于第三方分流资源匹配。
@@ -72,6 +72,14 @@ host-keyword, z-library, 全球加速
 host, linux.do, 全球加速
 host, glarity.app, 全球加速
 host, felo.ai, 全球加速
+
+# ===== Cloudflare Tunnel 边缘（cloudflared / T3 Connect）=====
+# cloudflared 通过 region1/2.v2.argotunnel.com 解析边缘地址，TLS SNI 固定为 h2.cftunnel.com。
+# 走代理时 TLS 嗅探会按 SNI 改写目标，导致边缘握手 EOF，需直连。
+host-suffix, argotunnel.com, direct
+host-suffix, cftunnel.com, direct
+ip-cidr, 198.41.192.0/24, direct, no-resolve
+ip-cidr, 198.41.200.0/24, direct, no-resolve
 
 # ===== 其他 =====
 host-suffix, cloudflare.com, direct
