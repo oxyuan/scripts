@@ -1,7 +1,7 @@
 # NAME: OwnFilter
 # AUTHOR: oxyuan
 # REPO: https://github.com/oxyuan/scripts
-# UPDATED: 2026-12-19
+# UPDATED: 2026-12-29
 # DESC: Quantumult X 个人自定义分流规则（含局域网/直连/指定策略组）
 # NOTE: 本文件为个人维护的唯一本地分流配置来源，请在 [filter_remote] 中置于首行，
 #       以保证个人规则优先于第三方分流资源匹配。
@@ -67,7 +67,7 @@ host-suffix, schwab.com, direct
 # ===== 指定策略组（按业务分流）=====
 host-suffix, polymarket.com, 香港节点
 host-keyword, missav, 全球加速
-host-keyword, hanime1.me, 国际媒体
+host-keyword, hanime1.me, 优质节点
 host-keyword, z-library, 全球加速
 host, linux.do, 全球加速
 host, glarity.app, 全球加速
