@@ -1,7 +1,7 @@
 # NAME: OwnFilter
 # AUTHOR: oxyuan
 # REPO: https://github.com/oxyuan/scripts
-# UPDATED: 2026-12-29
+# UPDATED: 2026-12-31
 # DESC: Quantumult X 个人自定义分流规则（含局域网/直连/指定策略组）
 # NOTE: 本文件为个人维护的唯一本地分流配置来源，请在 [filter_remote] 中置于首行，
 #       以保证个人规则优先于第三方分流资源匹配。
@@ -36,6 +36,7 @@ ip-cidr, 224.0.0.0/4, direct
 # ===== 订阅 / 节点管理（保证订阅与节点可用性检测直连）=====
 host-suffix, nexuscloud.li, direct
 host-suffix, sub1.sntp.me, direct
+host-suffix, yydgcs.com, direct
 host, 0xwfgsite.ccwu.cc, direct
 
 # ===== AI / 大模型（国内可直连的走直连，避免绕路）=====
