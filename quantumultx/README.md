@@ -74,6 +74,8 @@ static=代理选择, 自动选择, 香港节点, 台湾节点, 日本节点, 狮
 url-latency-benchmark=优质节点, server-tag-regex=^((0[789]|10)-United States|.*US0[234])$, check-interval=300, tolerance=50, alive-checking=false
 ```
 
+> ⚠️ `g.yydgcs.com` 的节点入口域名由机场 DoH `https://dns.cmfro.com/dns-query` 解析（当前返回 `183.36.34.112`），公共 DNS 返回的轮换 IP 不可达；Quantumult X 解析节点域名时不读取 `[dns]`，因此该订阅在本地配置中追加 `#replace=adakv1-[a-z0-9]%2B%5C.shzxvgs%5C.com@183.36.34.112&cert=1` 并启用 `opt-parser=true`（`cert=1` 防止解析器把 `tls-verification` 降为 `false`）。机场更换入口时需同步修改该 IP。
+
 > ⚠️ 不要用内置 `proxy` 写分流规则：`proxy` 固定指向「主界面当前选中的单个节点」，
 > 该节点不可用时流量直接断掉，且与业务语义无关。需要固定走某个出口时，新增/修改策略组，
 > 让规则指向策略组，再由策略组决定出口。
