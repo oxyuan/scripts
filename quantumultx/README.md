@@ -9,8 +9,11 @@
 quantumultx/
 └── rules/
     ├── OwnFilter.list     # 个人自定义分流规则（[filter_remote] 引用）
-    └── OwnRewrite.snippet # 个人自定义重写规则 + MITM 主机名（[rewrite_remote] 引用）
+    ├── OwnRewrite.snippet # 个人自定义重写规则 + MITM 主机名（[rewrite_remote] 引用）
+    └── ToAdvertise.conf   # 「去开屏广告」上游副本，已修复失效子资源与异常规则
 ```
+
+`ToAdvertise.conf` 复制自上游 `weiyesing/QuantumultX` 的 `To advertise.conf`，移除了两个已 404 的子资源引用（`Bilibili.conf`、`Amap.conf`），并修复了 1 条缺少 `url` 动作的 alicdn 规则；QX 中以 `opt-parser=false` 引用本仓库地址。
 
 ## 引入方式
 
