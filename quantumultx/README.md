@@ -13,7 +13,7 @@ quantumultx/
     └── ToAdvertise.conf   # 「去开屏广告」上游副本，已修复失效子资源与异常规则
 ```
 
-`ToAdvertise.conf` 复制自上游 `weiyesing/QuantumultX` 的 `To advertise.conf`，移除了两个已 404 的子资源引用（`Bilibili.conf`、`Amap.conf`），并修复了 1 条缺少 `url` 动作的 alicdn 规则；QX 中以 `opt-parser=false` 引用本仓库地址。
+`ToAdvertise.conf` 复制自上游 `weiyesing/QuantumultX` 的 `To advertise.conf`，注释掉了全部裸 URL 子资源引用（QX 会报 `Invalid Line`），并修复了 1 条缺少 `url` 动作的 alicdn 规则；QX 中以 `opt-parser=false` 引用本仓库地址。
 
 ## 引入方式
 
