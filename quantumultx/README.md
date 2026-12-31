@@ -7,13 +7,34 @@
 
 ```
 quantumultx/
+├── check.mjs                # 配置/资源校验与重复检测脚本（无第三方依赖）
 └── rules/
     ├── OwnFilter.list     # 个人自定义分流规则（[filter_remote] 引用）
     ├── OwnRewrite.snippet # 个人自定义重写规则 + MITM 主机名（[rewrite_remote] 引用）
     └── ToAdvertise.conf   # 「去开屏广告」上游副本，已修复失效子资源与异常规则
 ```
 
-`ToAdvertise.conf` 复制自上游 `weiyesing/QuantumultX` 的 `To advertise.conf`，注释掉了全部裸 URL 子资源引用（QX 会报 `Invalid Line`），修复了 1 条缺少 `url` 动作的 alicdn 规则，并将 2 条指向已 404 上游脚本（`bilibili_plus.js`、`famijia_checkin.js`）的规则改为 `reject-200`；QX 中以 `opt-parser=false` 引用本仓库地址。
+`ToAdvertise.conf` 复制自上游 `weiyesing/QuantumultX` 的 `To advertise.conf`，注释掉了全部裸 URL 子资源引用（QX 会报 `Invalid Line`），修复了 1 条缺少 `url` 动作的 alicdn 规则，将 2 条指向已 404 上游脚本（`bilibili_plus.js`、`famijia_checkin.js`）的规则改为 `reject-200`，并移除了与启用中的早序资源完全重复的 2 条规则（`weixin110…newredirectconfirmcgi` 归「微信解锁被屏蔽的URL」，`mp.weixin.qq.com/mp/getappmsgad` 归「微信小程序去广告」）；QX 中以 `opt-parser=false` 引用本仓库地址。
+
+`OwnFilter.list` 只保留远程清单未覆盖或与其目标冲突的显式规则：基础设施直连、显式业务直连、按业务指定策略组。经 2026-12-31 全量比对，`live.com`、`schwab.com`、`cloudflare.com` 虽在远程清单中存在，但远程均走代理，与直连意图冲突，因此保留在个人规则中。`OwnRewrite.snippet` 的规则与启用中的远程重写无正则重复。
+
+### 资源分层约定
+
+- `[filter_local]`：仅 `final, 全球加速` 与敏感 IP 直连。
+- `[filter_remote]` 顺序：个人分流 → 规则修正（Unbreak）/国内网站（ASN.China）→ 广告拦截（AdRules + fmz200，实测仅 38% 重合，AdRules 负责域名级、fmz200 负责 App/小程序内广告域名）→ 按应用分流 → 全球加速。
+- `filterFix` 已停用：与 Unbreak 重复且含 `proxy` 规则；`神机重定向` 已停用：与 `safe-direct` 的 `(g|google).cn` 重定向完全重复。
+- 一个 App 只归属一个重写资源；`ToAdvertise.conf` 中被独立模块覆盖的规则直接删除，不再保留重复项。
+- `[mitm] hostname` 只写启用重写资源未声明的条目：`*.snssdk.com`、`*.byteimg.com`（番茄规则通配匹配而上游只声明 `gurd.snssdk.com`）、`*.openrouter.ai`；其余由资源自行声明。
+
+### 校验脚本
+
+```bash
+node quantumultx/check.mjs                 # 默认读取 iCloud 中的 Mac 配置
+node quantumultx/check.mjs --verbose       # 输出重复规则明细
+node quantumultx/check.mjs /path/to.conf   # 指定配置文件
+```
+
+脚本检查启用与禁用资源的抓取状态、HTML/404 返回、过滤规则类型与策略名、重写动作与正则、子资源脚本可达性与 JS 语法、跨资源重复规则/重写/脚本、`[mitm]` 冗余主机名；有错误时退出码为 1。本仓库资源的 URL 自动读取工作区文件，便于推送前校验。
 
 ## 引入方式
 
@@ -41,7 +62,7 @@ https://raw.githubusercontent.com/oxyuan/scripts/main/quantumultx/rules/OwnRewri
 | --- | --- | --- |
 | `代理选择` | static | **通用代理出口**。`OwnFilter.list` 中所有“需要走代理”的业务域都指向它，不再使用内置 `proxy` |
 | `优质节点` | url-latency-benchmark | **国际媒体专用**。只筛选第一个订阅的 `07`–`10` 号 `United States` anytls 节点，排除 0.20x/2.00x 站点与不可用的 trojan 节点；`Streaming.list`、TikTok 与 `hanime1.me` 指向此组 |
-| `全球加速` / `国际媒体` / `兜底分流` | static | 既有业务分流组；`国际媒体` 默认出口改为 `优质节点` |
+| `全球加速` / `国际媒体` | static | 既有业务分流组；`国际媒体` 默认出口改为 `优质节点`；`final` 指向 `全球加速`（原 `兜底分流` 候选与 `全球加速` 相同，已合并；`🎯 全球直连` 无引用已删除） |
 
 ```ini
 [policy]
@@ -58,7 +79,7 @@ url-latency-benchmark=优质节点, server-tag-regex=^(0[789]|10)-United States$
 
 ## 生效范围说明
 
-- `[filter_local]` 中只保留 `final, 兜底分流`（Quantumult X 要求兜底策略必须存在于本地）
+- `[filter_local]` 中只保留 `final, 全球加速`（Quantumult X 要求兜底策略必须存在于本地）
   以及**敏感规则**（见下节）。
 - `[rewrite_local]`、`[mitm] hostname` 中的个人规则已全部迁移至本目录。
 - 局域网 / 保留地址的 `ip-cidr` 直连规则放在 `OwnFilter.list` 中统一维护。
@@ -76,7 +97,7 @@ url-latency-benchmark=优质节点, server-tag-regex=^(0[789]|10)-United States$
 ```ini
 [filter_local]
 ip-cidr, <自建服务器 IP>/32, direct   # 代理节点封禁 22 端口，SSH 必须直连
-final, 兜底分流
+final, 全球加速
 ```
 
 
@@ -85,6 +106,7 @@ final, 兜底分流
 在本仓库的 `scripts` 目录下执行：
 
 ```bash
+node quantumultx/check.mjs
 git add quantumultx/
 git commit -m "chore(quantumultx): update own rules"
 git push
