@@ -61,7 +61,8 @@ https://raw.githubusercontent.com/oxyuan/scripts/main/quantumultx/rules/OwnRewri
 | 策略组 | 类型 | 说明 |
 | --- | --- | --- |
 | `代理选择` | static | **通用代理出口**。`OwnFilter.list` 中所有“需要走代理”的业务域都指向它，不再使用内置 `proxy` |
-| `优质节点` | url-latency-benchmark | **国际媒体专用**。优先筛选第一个订阅的 `07`–`10` 号 `United States` anytls 节点，排除 0.20x/2.00x 站点与不可用的 trojan 节点；入口不可达时回退到 `xttlove` 的 `US02`–`US04`；`Streaming.list`、TikTok 与 `hanime1.me` 指向此组 |
+| `优质节点` | url-latency-benchmark | **国际媒体专用**。只保留 `xttlove` 的 `US02`–`US04`（排除 0.20x 的 `US01` 与 2.00x 的 `US05/06`）；`Streaming.list`、TikTok 与 `hanime1.me` 指向此组 |
+| `自动选择` / 地区组（香港/台湾/日本/狮城/美国） | url-latency-benchmark | 正则统一加 `(?!\d{2}-)` 排除 `g.yydgcs.com` 节点，只用 `xttlove` 节点延迟择优 |
 | `全球加速` / `国际媒体` | static | 既有业务分流组；`国际媒体` 默认出口改为 `优质节点`；`final` 指向 `全球加速`（原 `兜底分流` 候选与 `全球加速` 相同，已合并；`🎯 全球直连` 无引用已删除） |
 
 ```ini
@@ -69,12 +70,19 @@ https://raw.githubusercontent.com/oxyuan/scripts/main/quantumultx/rules/OwnRewri
 # 通用代理出口：默认跟「自动选择」（延迟择优，节点挂掉自动换），也可在 QX 策略页手动改为任一节点/组
 static=代理选择, 自动选择, 香港节点, 台湾节点, 日本节点, 狮城节点, 美国节点, Malaysia, direct, img-url=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Proxy.png
 
-# 国际媒体专用：美国 anytls 节点按延迟择优，排除 0.20x/2.00x；xttlove US02-04 作为 g.yydgcs 入口被封锁时的回退
-# 注意：QX 的 server-tag-regex 顶层 | 不生效，多个分支必须包在同一个分组里
-url-latency-benchmark=优质节点, server-tag-regex=^((0[789]|10)-United States|.*US0[234])$, check-interval=300, tolerance=50, alive-checking=false
+# 自动选择：排除 g.yydgcs 节点（节点名以两位数字- 开头）与提示节点，只留 xttlove
+url-latency-benchmark=自动选择, server-tag-regex=^(?!(\d{2}-|.*(网易|墨鱼|HK|Traffic|ExpireDate|剩余|重置|到期|官网|订阅|客户端|流量|套餐|请下载|网站访问地址))).*$, check-interval=900, tolerance=100, alive-checking=false
+
+# 地区组：同样以 (?!\d{2}-) 排除 g.yydgcs
+url-latency-benchmark=美国节点, server-tag-regex=^(?!\d{2}-)(?=.*(美|US|(?i)States|American))(?!.*(港|台|日|韩|新)).*$, check-interval=300, tolerance=100, alive-checking=false
+
+# 国际媒体专用：只留 xttlove US02-04
+url-latency-benchmark=优质节点, server-tag-regex=^(?!\d{2}-).*US0[234]$, check-interval=300, tolerance=50, alive-checking=false
 ```
 
 > ⚠️ `g.yydgcs.com` 的节点入口域名由机场 DoH `https://dns.cmfro.com/dns-query` 解析（当前返回 `183.36.34.112`），公共 DNS 返回的轮换 IP 不可达；Quantumult X 解析节点域名时不读取 `[dns]`，因此该订阅在本地配置中追加 `#replace=adakv1-[a-z0-9]%2B%5C.shzxvgs%5C.com@183.36.34.112&cert=1` 并启用 `opt-parser=true`（`cert=1` 防止解析器把 `tls-verification` 降为 `false`）。机场更换入口时需同步修改该 IP。
+
+> ⚠️ `g.yydgcs.com` 的 46 个节点共用同一入口 IP，QX 对其多节点测速随机误判，进入 `url-latency-benchmark` 或 `available` 组会在几秒内反复切换节点、持续弹出「可用节点切换」通知。所有自动策略组必须用 `(?!\d{2}-)` 排除其节点（节点名 `01-Hong Kong` … `23-India-Trojan` 均以两位数字加 `-` 开头），该订阅节点只保留作手工备选。
 
 > ⚠️ 不要用内置 `proxy` 写分流规则：`proxy` 固定指向「主界面当前选中的单个节点」，
 > 该节点不可用时流量直接断掉，且与业务语义无关。需要固定走某个出口时，新增/修改策略组，
